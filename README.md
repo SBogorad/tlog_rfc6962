@@ -1,6 +1,16 @@
 # tlog_rfc6962
 
+[![Hex.pm](https://img.shields.io/hexpm/v/tlog_rfc6962)](https://hex.pm/packages/tlog_rfc6962)
+[![Hex Docs](https://img.shields.io/badge/hex-docs-blue)](https://hexdocs.pm/tlog_rfc6962/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 RFC 6962 / RFC 9162 Binary Merkle Trees (`O(log n)` proof size and verification) and C2SP `tlog-checkpoint` v1.1 canonical body formatting, strict parsing, split-view equivocation detection, and Ed25519 signing/verification on Erlang/OTP.
+
+```sh
+gleam add tlog_rfc6962
+```
+
+> **Use it for:** proving a log entry is included in a transparency log, proving a newer tree is a consistent extension of an older one, and checking C2SP checkpoint bodies without pulling in a NIF or an external crypto dependency.
 
 - **Zero native NIFs**: uses Erlang/OTP standard `:crypto` and `:base64` only.
 - **Zero external runtime dependencies** beyond `gleam_stdlib`.

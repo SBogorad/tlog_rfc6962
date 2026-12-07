@@ -1,3 +1,4 @@
+import readme_example_test
 import gleam/bit_array
 import gleam/string
 import gleeunit
