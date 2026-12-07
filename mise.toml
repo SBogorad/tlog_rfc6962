@@ -1,0 +1,23 @@
+[tools]
+erlang = "27.2"
+gleam = "1.19.2"
+
+[tasks.format]
+description = "Formatting must be gleam-format clean"
+run = "gleam format --check src test"
+
+[tasks.typecheck]
+description = "Compile sources with warnings as errors"
+run = "gleam build --target erlang --warnings-as-errors"
+
+[tasks.test]
+description = "Unit and exhaustive RFC 6962 / C2SP tests"
+run = "gleam test --target erlang"
+
+[tasks.reference]
+description = "Independent pure-Python RFC 6962 / C2SP reference vs golden vectors"
+run = "python3 scripts/rfc6962_reference.py golden_vectors/rfc6962_c2sp_v1.json"
+
+[tasks.verify]
+description = "Full verification gate"
+depends = ["format", "typecheck", "test", "reference"]

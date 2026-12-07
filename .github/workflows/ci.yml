@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27.2"
+          gleam-version: "1.19.2"
+      - run: gleam format --check src test
+      - run: gleam build --target erlang --warnings-as-errors
+      - run: gleam test --target erlang
+      - run: python3 scripts/rfc6962_reference.py golden_vectors/rfc6962_c2sp_v1.json
+      - name: Generated golden-vector test is up to date
+        run: |
+          python3 scripts/gen_golden_gleam.py
+          gleam format test/golden_vectors_test.gleam
+          git diff --exit-code test/golden_vectors_test.gleam
