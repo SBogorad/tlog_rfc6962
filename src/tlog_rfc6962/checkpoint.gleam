@@ -11,15 +11,19 @@ import gleam/list
 import gleam/string
 
 @external(erlang, "tlog_rfc6962_ffi", "base64_encode")
+@external(javascript, "./checkpoint_ffi.mjs", "base64_encode")
 fn base64_encode(data: BitArray) -> String
 
 @external(erlang, "tlog_rfc6962_ffi", "base64_decode_strict")
+@external(javascript, "./checkpoint_ffi.mjs", "base64_decode_strict")
 fn base64_decode_strict(b64: String) -> Result(BitArray, String)
 
 @external(erlang, "tlog_rfc6962_ffi", "ed25519_sign")
+@external(javascript, "./checkpoint_ffi.mjs", "ed25519_sign")
 fn ed25519_sign(message: BitArray, priv_key: BitArray) -> BitArray
 
 @external(erlang, "tlog_rfc6962_ffi", "ed25519_verify")
+@external(javascript, "./checkpoint_ffi.mjs", "ed25519_verify")
 fn ed25519_verify(
   message: BitArray,
   signature: BitArray,

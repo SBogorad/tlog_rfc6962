@@ -1,6 +1,7 @@
 name = "tlog_rfc6962"
-version = "0.1.0"
+version = "0.1.1"
 target = "erlang"
+gleam = ">= 1.19.0"
 description = "RFC 6962/9162 Binary Merkle trees (inclusion & consistency proofs) and C2SP tlog-checkpoint v1.1 body parser for OTP."
 licences = ["MIT"]
 repository = { type = "github", user = "SBogorad", repo = "tlog_rfc6962" }
@@ -8,7 +9,7 @@ links = [{ title = "RFC 6962", href = "https://www.rfc-editor.org/rfc/rfc6962" }
 internal_modules = ["tlog_rfc6962/internal/*"]
 
 [dependencies]
-gleam_stdlib = ">= 0.44.0 and < 2.0.0"
+gleam_stdlib = ">= 1.0.0 and < 2.0.0"
 
 [dev-dependencies]
 gleeunit = ">= 1.0.0 and < 2.0.0"

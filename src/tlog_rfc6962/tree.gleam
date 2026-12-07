@@ -6,6 +6,7 @@ import gleam/int
 import gleam/list
 
 @external(erlang, "tlog_rfc6962_ffi", "sha256_bytes")
+@external(javascript, "./tree_ffi.mjs", "sha256_bytes")
 fn sha256_bytes(data: BitArray) -> BitArray
 
 /// Why a proof could not be generated or verified.

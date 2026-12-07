@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tlog_rfc6962 — живое демо Merkle-доказательств</title>
+<meta name="description" content="RFC 6962 Merkle inclusion and consistency proofs, running in your browser. Same code as the Hex package.">
+<style>
+  :root{
+    --bg:#0f1419; --panel:#171d24; --panel2:#1d252e; --line:#2b3542;
+    --ink:#e6edf3; --dim:#8b98a6; --accent:#4f9d69; --warn:#c96a4b; --code:#0b1015;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#fbfcfd; --panel:#ffffff; --panel2:#f2f5f8; --line:#dde4ec;
+           --ink:#12181f; --dim:#5a6673; --accent:#2f7a4a; --warn:#a8462a; --code:#f5f7fa; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:2.5rem 1.25rem 5rem}
+  h1{font-size:clamp(1.5rem,3.2vw,2.1rem);margin:0 0 .35rem;letter-spacing:-.01em}
+  .sub{color:var(--dim);margin:0 0 2rem}
+  h2{font-size:1.05rem;margin:2.5rem 0 .75rem;letter-spacing:.02em;text-transform:uppercase;color:var(--dim)}
+  a{color:var(--accent)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1.1rem 1.2rem}
+  .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+  input[type=text]{flex:1 1 260px;min-width:0;background:var(--panel2);color:var(--ink);
+      border:1px solid var(--line);border-radius:7px;padding:.55rem .7rem;font-size:.95rem}
+  input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px}
+  button{background:var(--accent);color:#fff;border:0;border-radius:7px;
+      padding:.55rem .95rem;font-size:.95rem;cursor:pointer}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;
+      padding:.8rem .9rem;overflow-x:auto;font-size:.82rem;line-height:1.5;margin:.6rem 0 0}
+  .hash{color:var(--accent);word-break:break-all}
+  .tree{display:grid;gap:.5rem;margin-top:1rem}
+  .level{display:flex;gap:.45rem;justify-content:center;flex-wrap:wrap}
+  .node{background:var(--panel2);border:1px solid var(--line);border-radius:7px;
+      padding:.4rem .55rem;font-size:.74rem;font-family:ui-monospace,monospace;color:var(--dim)}
+  .node.leaf{color:var(--ink)}
+  .node.onproof{border-color:var(--accent);color:var(--ink);box-shadow:0 0 0 1px var(--accent) inset}
+  .node.root{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink)}
+  .node.target{border-color:#c9a227;background:color-mix(in srgb,#c9a227 18%,transparent);color:var(--ink)}
+  .verdict{margin-top:1rem;padding:.7rem .9rem;border-radius:8px;font-weight:600;display:none}
+  .verdict.ok{display:block;background:color-mix(in srgb,var(--accent) 16%,transparent);
+      border:1px solid var(--accent);color:var(--ink)}
+  .verdict.bad{display:block;background:color-mix(in srgb,var(--warn) 16%,transparent);
+      border:1px solid var(--warn);color:var(--ink)}
+  .note{color:var(--dim);font-size:.86rem;margin-top:.7rem}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:.3rem .9rem;font-size:.86rem;margin-top:.6rem}
+  .kv dt{color:var(--dim)}
+  .kv dd{margin:0;font-family:ui-monospace,monospace;word-break:break-all}
+  footer{margin-top:4rem;padding-top:1.2rem;border-top:1px solid var(--line);color:var(--dim);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Merkle-доказательства в браузере</h1>
+<p class="sub">
+  <code>tlog_rfc6962</code> — RFC 6962 / 9162, скомпилировано из Gleam в JavaScript.
+  Всё, что ниже, считается тем же кодом, что опубликован на
+  <a href="https://hex.pm/packages/tlog_rfc6962">hex.pm</a>.
+</p>
+
+<h2>1. Дерево из ваших листьев</h2>
+<div class="card">
+  <div class="row">
+    <input type="text" id="leaves" value="leaf-0, leaf-1, leaf-2, leaf-3" aria-label="Листья через запятую">
+    <button id="build">Построить</button>
+    <button id="shuffle" class="ghost" title="Добавить случайный лист">+ лист</button>
+  </div>
+  <div class="tree" id="tree" aria-live="polite"></div>
+  <dl class="kv">
+    <dt>корень</dt><dd class="hash" id="root">—</dd>
+  </dl>
+</div>
+
+<h2>2. Доказательство включения</h2>
+<div class="card">
+  <div class="row">
+    <label for="idx">Лист №</label>
+    <input type="text" id="idx" value="2" style="max-width:90px" aria-label="Индекс листа">
+    <span class="note" id="idxhint"></span>
+  </div>
+  <div id="proofout"></div>
+  <div class="verdict" id="verdict" role="status"></div>
+  <p class="note">
+    Доказательство — это путь от листа к корню. Подсвеченные узлы — то, что
+    едет по сети; всё остальное дерево не передаётся. Проверяющий считает
+    хеши вверх по пути и сравнивает с корнем.
+  </p>
+</div>
+
+<h2>3. Подмена одного байта</h2>
+<div class="card">
+  <div class="row">
+    <button id="tamper" class="ghost">Изменить лист №2 на «leaf-2!»</button>
+    <button id="reset" class="ghost">Вернуть</button>
+  </div>
+  <div class="verdict" id="tamperverdict" role="status"></div>
+  <p class="note">
+    Проверка идёт против <em>того же</em> корня, который вы видели выше.
+    Один изменённый байт даёт другой хеш листа, а значит и другой корень —
+    доказательство перестаёт сходиться.
+  </p>
+</div>
+
+<h2>4. Согласованность двух деревьев</h2>
+<div class="card">
+  <div class="row">
+    <label for="oldsize">Старый размер дерева</label>
+    <input type="text" id="oldsize" value="2" style="max-width:90px" aria-label="Размер старого дерева">
+    <button id="cons">Проверить</button>
+  </div>
+  <div class="verdict" id="consverdict" role="status"></div>
+  <p class="note">
+    Согласованность доказывает, что новое дерево — продолжение старого, а не
+    другая история. Это то, что не даёт журналу тихо переписать прошлое.
+  </p>
+</div>
+
+<footer>
+  Пакет: <a href="https://hex.pm/packages/tlog_rfc6962">hex.pm/packages/tlog_rfc6962</a> ·
+  Документация: <a href="https://hexdocs.pm/tlog_rfc6962/">hexdocs.pm/tlog_rfc6962</a> ·
+  Код: <a href="https://github.com/SBogorad/tlog_rfc6962">GitHub</a> ·
+  MIT.
+  <br>SHA-256 на этой странице — реализация FIPS 180-4 на JavaScript, сверена с системным sha256sum на векторах RFC.
+</footer>
+
+</div>
+
+<script type="module">
+const BASE = "./js/tlog_rfc6962/tlog_rfc6962";
+const tree = await import(`${BASE}/tree.mjs`);
+const gleam = await import("./js/prelude.mjs");
+
+const enc = (s) => new TextEncoder().encode(s);
+const raw = (b) => (b && b.rawBuffer instanceof Uint8Array) ? b.rawBuffer.subarray(0, Math.ceil((b.bitSize ?? b.rawBuffer.length * 8) / 8)) : b;
+const narrowIndexOf = (row, node) => row.indexOf(node);
+const hex = (b) => [...raw(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+const short = (h) => h.slice(0, 8) + "…" + h.slice(-4);
+
+// Gleam list <-> JS array
+const toList = (a) => a.reduceRight((t, h) => new gleam.NonEmpty(h, t), new gleam.Empty());
+const fromList = (l) => { const o = []; while (l instanceof gleam.NonEmpty) { o.push(l.head); l = l.tail; } return o; };
+const isOk = (r) => r instanceof gleam.Ok;
+const isError = (r) => r instanceof gleam.Error;
+
+const state = { leaves: [], proof: null, idx: 0, root: null };
+
+const $ = (id) => document.getElementById(id);
+
+function readLeaves() {
+  return $("leaves").value.split(",").map(s => s.trim()).filter(Boolean).map(enc);
+}
+
+function drawTree(leaves, proofHashes, targetIdx) {
+  const box = $("tree");
+  box.replaceChildren();
+  if (!leaves.length) return;
+
+  // Rebuild levels the same way the package does (RFC 6962 §2.1).
+  const leafHashes = leaves.map(l => hex(tree.leaf_hash(l)));
+  let level = leafHashes.map(h => ({ h, leaf: true }));
+  const levels = [level];
+  while (level.length > 1) {
+    const next = [];
+    for (let i = 0; i < level.length; i += 2) {
+      const a = level[i], b = level[i + 1];
+      // A node without a sibling is promoted, not hashed (§2.1 for odd counts).
+      next.push(b
+        ? { h: hex(tree.node_hash(fromHex(a.h), fromHex(b.h))), leaf: false }
+        : { h: a.h, leaf: a.leaf, promoted: true });
+    }
+    levels.push(next);
+    level = next;
+  }
+
+  const proofSet = new Set(proofHashes || []);
+  for (let li = levels.length - 1; li >= 0; li--) {
+    const row = document.createElement("div");
+    row.className = "level";
+    for (const n of levels[li]) {
+      const el = document.createElement("span");
+      el.className = "node"
+        + (n.leaf ? " leaf" : "")
+        + (li === levels.length - 1 ? " root" : "")
+        + (proofSet.has(n.h) ? " onproof" : "")
+        + (li === 0 && n.leaf && targetIdx !== undefined && narrowIndexOf(levels[0], n) === targetIdx ? " target" : "");
+      el.textContent = short(n.h);
+      el.title = n.h;
+      row.appendChild(el);
+    }
+    box.appendChild(row);
+  }
+  return levels;
+}
+
+function fromHex(h) {
+  const out = new Uint8Array(h.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(h.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
+function build() {
+  const leaves = readLeaves();
+  state.leaves = leaves;
+  if (!leaves.length) return;
+
+  const root = tree.merkle_tree_hash(toList(leaves));
+  state.root = root;
+  $("root").textContent = hex(root);
+
+  const idx = Math.min(Number($("idx").value) || 0, leaves.length - 1);
+  $("idx").value = String(idx);
+  state.idx = idx;
+  $("idxhint").textContent = `от 0 до ${leaves.length - 1}`;
+  drawTree(leaves, [], idx);
+  prove();
+}
+
+function prove() {
+  const { leaves, idx } = state;
+  if (!leaves.length) return;
+  const root = state.root;
+
+  const res = tree.inclusion_proof(toList(leaves), idx);
+  if (isError(res)) {
+    $("proofout").textContent = "ошибка: " + JSON.stringify(res[0]);
+    return;
+  }
+  const proof = res[0];
+  const hashes = fromList(proof).map(hex);
+  state.proof = proof;
+
+  $("proofout").replaceChildren();
+  const pre = document.createElement("pre");
+  pre.textContent = "путь доказательства:\n" + hashes.map((h, i) => `  ${i + 1}. ${h}`).join("\n");
+  $("proofout").appendChild(pre);
+  drawTree(leaves, hashes, idx);
+
+  // Re-verify against the root we displayed.
+  const v = tree.verify_inclusion(leaves[idx], idx, leaves.length, proof, root);
+  const box = $("verdict");
+  if (isOk(v)) {
+    box.className = "verdict ok";
+    box.textContent = `✓ лист №${idx} входит в дерево размера ${leaves.length}`;
+  } else {
+    box.className = "verdict bad";
+    box.textContent = `✗ доказательство не сходится`;
+  }
+  $("tamperverdict").className = "verdict";
+}
+
+function tamper() {
+  const leaves = readLeaves();
+  const i = 2;
+  if (leaves.length <= i) return;
+  leaves[i] = enc("leaf-2!");
+  $("leaves").value = leaves.map(l => new TextDecoder().decode(l)).join(", ");
+
+  // Same ROOT as before: this is the whole point.
+  const root = state.root;
+  const proof = state.proof;
+  const v = tree.verify_inclusion(leaves[i], i, leaves.length, proof, root);
+  const box = $("tamperverdict");
+  if (isError(v)) {
+    box.className = "verdict bad";
+    box.textContent = "✗ подмена поймана: доказательство не сходится с прежним корнем";
+  } else {
+    box.className = "verdict ok";
+    box.textContent = "лист всё ещё проходит — это баг";
+  }
+  // Show the tree rebuilt from the tampered leaves, still highlighting the old proof.
+  drawTree(leaves, fromList(proof).map(hex), 2);
+}
+
+function consistency() {
+  const leaves = readLeaves();
+  const m = Math.min(Number($("oldsize").value) || 1, leaves.length - 1);
+  $("oldsize").value = String(m);
+  if (m < 1) return;
+
+  const full = toList(leaves);
+  const oldLeaves = toList(leaves.slice(0, m));
+  const oldRoot = tree.merkle_tree_hash(oldLeaves);
+  const newRoot = tree.merkle_tree_hash(full);
+
+  const res = tree.consistency_proof(full, m);
+  const box = $("consverdict");
+  if (isError(res)) {
+    box.className = "verdict bad";
+    box.textContent = "ошибка построения доказательства";
+    return;
+  }
+  const v = tree.verify_consistency(m, leaves.length, oldRoot, newRoot, res[0]);
+  if (isOk(v)) {
+    box.className = "verdict ok";
+    box.textContent = `✓ дерево ${m} → ${leaves.length} согласовано (${fromList(res[0]).length} хешей)`;
+  } else {
+    box.className = "verdict bad";
+    box.textContent = "✗ деревья не согласованы";
+  }
+}
+
+$("build").addEventListener("click", build);
+$("idx").addEventListener("change", () => { state.idx = Number($("idx").value); build(); });
+$("shuffle").addEventListener("click", () => {
+  const n = readLeaves().length;
+  $("leaves").value += `, leaf-${n}`;
+  build();
+});
+$("tamper").addEventListener("click", tamper);
+$("reset").addEventListener("click", () => { $("leaves").value = "leaf-0, leaf-1, leaf-2, leaf-3"; build(); });
+$("cons").addEventListener("click", consistency);
+
+build();
+</script>
+</body>
+</html>
